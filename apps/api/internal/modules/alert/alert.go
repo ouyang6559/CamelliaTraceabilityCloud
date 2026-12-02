@@ -17,6 +17,7 @@ import (
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/ctxid"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/events"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/httpx"
+	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/tenantref"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/ulidx"
 )
 
@@ -43,6 +44,7 @@ func (m *Module) Mount(r chi.Router, authorize func(resource, action string) fun
 	r.Route("/alerts", func(rr chi.Router) {
 		rr.Use(authorize("alert", "read"))
 		rr.Get("/", m.listAlerts)
+		rr.With(authorize("alert", "create")).Post("/", m.createAlert)
 		rr.With(authorize("alert", "update")).Post("/{id}/acknowledge", m.ackAlert)
 		rr.With(authorize("alert", "update")).Post("/{id}/resolve", m.resolveAlert)
 	})
@@ -267,6 +269,54 @@ func (m *Module) deleteRule(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------- alert handlers ----------
+
+// createAlert records a manually reported field anomaly (specs/11.3). Rule-based
+// alerts stay in EvaluateTelemetry; manual alerts carry no rule_id and are
+// tagged with the reporter in payload.
+func (m *Module) createAlert(w http.ResponseWriter, r *http.Request) {
+	id, _ := ctxid.Must(r.Context())
+	var req struct {
+		Title    string `json:"title"`
+		Message  string `json:"message"`
+		Severity string `json:"severity"`
+		DeviceID string `json:"device_id"`
+	}
+	if err := httpx.DecodeJSON(r, &req); err != nil {
+		httpx.Respond(w, r, nil, err)
+		return
+	}
+	if strings.TrimSpace(req.Title) == "" {
+		httpx.Respond(w, r, nil, apierr.Invalid("title is required"))
+		return
+	}
+	if req.Severity == "" {
+		req.Severity = "warning"
+	}
+	switch req.Severity {
+	case "info", "warning", "critical":
+	default:
+		httpx.Respond(w, r, nil, apierr.Invalid("severity must be info|warning|critical"))
+		return
+	}
+	if err := tenantref.MustExist(r.Context(), m.pool, id.TenantID, "device", req.DeviceID); err != nil {
+		httpx.Respond(w, r, nil, err)
+		return
+	}
+	alertID := ulidx.New()
+	if _, err := m.pool.Exec(r.Context(), `
+		INSERT INTO alerts (id, tenant_id, device_id, severity, status, title, message, payload, triggered_at)
+		VALUES ($1,$2,NULLIF($3,''),$4,'open',$5,$6,to_jsonb($7::jsonb),now())`,
+		alertID, id.TenantID, req.DeviceID, req.Severity, req.Title, req.Message,
+		jsonOf(map[string]any{"source": "manual", "reporter": id.UserID})); err != nil {
+		httpx.Respond(w, r, nil, err)
+		return
+	}
+	m.pub.Publish(id.TenantID, "alert.created", map[string]any{
+		"alert_id": alertID, "title": req.Title, "severity": req.Severity,
+		"device_id": req.DeviceID, "source": "manual",
+	})
+	httpx.Created(w, r, map[string]any{"id": alertID, "status": "open"})
+}
 
 func (m *Module) listAlerts(w http.ResponseWriter, r *http.Request) {
 	id, _ := ctxid.Must(r.Context())

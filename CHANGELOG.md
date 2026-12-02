@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added — 移动端异常上报（specs/11.3）
+- 新增 `POST /alerts` 人工告警（无 rule_id，payload 记录 source=manual + 上报人），
+  校验 severity 与关联设备租户归属，发布 alert.created 事件
+- operator 角色补充 `alert:create`；移动端设备页新增「上报异常」表单
+  （标题/描述/级别/关联设备），提交后进入告警列表可确认/解决
+- zh/en i18n
+
 ### Added — AI 影像识别前端入口（specs/07.3）
 - AI 助手新增「影像识别」页：拍照/上传图片，选择病害/虫害/杂草/株数/冠层任务，
   调用既有 `POST /ai/vision`，展示 output_type、confidence 与识别的 job_id

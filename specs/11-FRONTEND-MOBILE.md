@@ -113,7 +113,8 @@ MapLibre GL JS
 >
 > **设备与异常（2026-12-03）**：`/mobile/devices`——设备在线状态/电量/最后上线，
 > 未处理告警列表与确认/解决操作（`POST /alerts/{id}/acknowledge|resolve`），
-> 田间人员可即时响应设备异常。
+> 田间人员可即时响应设备异常；新增「上报异常」直接创建人工告警
+> （`POST /alerts`，可关联设备，severity=info/warning/critical）。
 
 ## 4. 离线
 

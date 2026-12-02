@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import {
-  Button, Card, Empty, List, message, Segmented, Space, Tag, Typography,
+  Button, Card, Empty, Input, List, message, Modal, Segmented, Select, Space, Tag, Typography,
 } from 'antd'
-import { AlertOutlined, ApiOutlined, ReloadOutlined } from '@ant-design/icons'
+import { AlertOutlined, ApiOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -42,6 +42,9 @@ export default function MobileDevices() {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [alertFilter, setAlertFilter] = useState<'open' | 'all'>('open')
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reporting, setReporting] = useState(false)
+  const [report, setReport] = useState({ title: '', message: '', severity: 'warning', device_id: '' })
 
   const devices = useQuery({
     queryKey: ['mobile-devices'],
@@ -66,6 +69,30 @@ export default function MobileDevices() {
     }
   }
 
+  async function submitReport() {
+    if (!report.title.trim()) {
+      message.error(t('mobile.anomalyNeedTitle'))
+      return
+    }
+    setReporting(true)
+    try {
+      await postJSON('/alerts', {
+        title: report.title,
+        message: report.message,
+        severity: report.severity,
+        device_id: report.device_id || undefined,
+      })
+      message.success(t('mobile.anomalyDone'))
+      setReportOpen(false)
+      setReport({ title: '', message: '', severity: 'warning', device_id: '' })
+      void qc.invalidateQueries({ queryKey: ['mobile-alerts'] })
+    } catch (err) {
+      message.error(apiError(err))
+    } finally {
+      setReporting(false)
+    }
+  }
+
   return (
     <div style={{ padding: 12, maxWidth: 640, margin: '0 auto' }}>
       <Space style={{ marginBottom: 12, width: '100%', justifyContent: 'space-between' }}>
@@ -79,6 +106,14 @@ export default function MobileDevices() {
           {t('common.refresh')}
         </Button>
       </Space>
+
+      <Button
+        type="primary" block size="large" icon={<PlusOutlined />}
+        style={{ marginBottom: 14 }}
+        onClick={() => setReportOpen(true)}
+      >
+        {t('mobile.reportAnomaly')}
+      </Button>
 
       <Typography.Text strong>{t('mobile.deviceList')} ({devices.data?.items.length ?? 0})</Typography.Text>
       <List
@@ -144,6 +179,47 @@ export default function MobileDevices() {
           </Card>
         )}
       />
+
+      <Modal
+        open={reportOpen}
+        title={t('mobile.reportAnomaly')}
+        onCancel={() => setReportOpen(false)}
+        onOk={submitReport}
+        confirmLoading={reporting}
+        okText={t('mobile.anomalySubmit')}
+        width="94%"
+        style={{ top: 24 }}
+      >
+        <Space direction="vertical" style={{ width: '100%' }} size={10}>
+          <Input
+            size="large" value={report.title}
+            onChange={(e) => setReport((f) => ({ ...f, title: e.target.value }))}
+            placeholder={t('mobile.anomalyTitleLabel')}
+          />
+          <Input.TextArea
+            rows={4} value={report.message}
+            onChange={(e) => setReport((f) => ({ ...f, message: e.target.value }))}
+            placeholder={t('mobile.anomalyMessageLabel')}
+          />
+          <Select
+            style={{ width: '100%' }} size="large"
+            value={report.severity}
+            onChange={(v) => setReport((f) => ({ ...f, severity: v }))}
+            options={[
+              { value: 'info', label: t('mobile.severityInfo') },
+              { value: 'warning', label: t('mobile.severityWarning') },
+              { value: 'critical', label: t('mobile.severityCritical') },
+            ]}
+          />
+          <Select
+            style={{ width: '100%' }} size="large" allowClear showSearch optionFilterProp="label"
+            value={report.device_id || undefined}
+            placeholder={t('mobile.anomalyDeviceLabel')}
+            onChange={(v) => setReport((f) => ({ ...f, device_id: v ?? '' }))}
+            options={(devices.data?.items ?? []).map((d) => ({ value: d.id, label: d.name }))}
+          />
+        </Space>
+      </Modal>
     </div>
   )
 }

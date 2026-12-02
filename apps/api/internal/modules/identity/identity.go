@@ -82,7 +82,7 @@ func buildPermissions() []Permission {
 	add("mission", "approve")
 	add("geofence", biz...)
 	add("observation", "read")
-	add("alert", "read", "update")
+	add("alert", "read", "create", "update")
 	add("alert-rule", biz...)
 	add("quality-test", biz...)
 	add("quality-report", biz...)
@@ -110,7 +110,7 @@ var (
 		"warehouse:read", "inventory:read", "inventory:create",
 		"trace-event:read", "trace-code:read", "evidence:read", "evidence:create",
 		"device:read", "device-model:read", "telemetry:read", "mission:read", "mission:create",
-		"observation:read", "alert:read", "quality-test:read", "quality-report:read",
+		"observation:read", "alert:read", "alert:create", "alert:update", "quality-test:read", "quality-report:read",
 		"dashboard:read", "file:create", "file:read",
 		"remote-sensing:read", "remote-sensing:create",
 	}
