@@ -8,8 +8,12 @@
 package ai
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
+	"encoding/xml"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -353,9 +357,9 @@ func (m *Module) createKnowledge(w http.ResponseWriter, r *http.Request) {
 	httpx.Created(w, r, map[string]any{"id": newID, "chunks": len(chunks)})
 }
 
-// importKnowledgeFile ingests an uploaded text/markdown file (multipart) as a
-// knowledge document. Binary formats (PDF/DOCX) are rejected honestly — text
-// extraction is a documented TODO.
+// importKnowledgeFile ingests an uploaded text/markdown/docx file (multipart)
+// as a knowledge document. DOCX text is extracted from word/document.xml;
+// PDF extraction remains an honest TODO.
 func (m *Module) importKnowledgeFile(w http.ResponseWriter, r *http.Request) {
 	id, err := ctxid.Must(r.Context())
 	if err != nil {
@@ -373,28 +377,36 @@ func (m *Module) importKnowledgeFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 	name := strings.ToLower(header.Filename)
-	if !strings.HasSuffix(name, ".txt") && !strings.HasSuffix(name, ".md") {
-		httpx.Respond(w, r, nil, apierr.Invalid("only .txt/.md are supported; PDF/DOCX text extraction is a TODO"))
+	data, err := io.ReadAll(io.LimitReader(file, 4<<20))
+	if err != nil {
+		httpx.Respond(w, r, nil, apierr.Invalid("failed to read uploaded file"))
 		return
 	}
-	var content strings.Builder
-	buf := make([]byte, 32*1024)
-	for {
-		n, err := file.Read(buf)
-		if n > 0 {
-			content.Write(buf[:n])
-		}
+	var content string
+	switch {
+	case strings.HasSuffix(name, ".txt"), strings.HasSuffix(name, ".md"):
+		content = string(data)
+	case strings.HasSuffix(name, ".docx"):
+		content, err = docxText(data)
 		if err != nil {
-			break
+			httpx.Respond(w, r, nil, apierr.Invalid("invalid .docx file: %s", err.Error()))
+			return
 		}
+	case strings.HasSuffix(name, ".pdf"):
+		httpx.Respond(w, r, nil, apierr.Invalid("PDF text extraction is a TODO; export to .docx/.txt or paste the text"))
+		return
+	default:
+		httpx.Respond(w, r, nil, apierr.Invalid("only .txt/.md/.docx are supported (PDF extraction is a TODO)"))
+		return
 	}
 	title := strings.TrimSuffix(header.Filename, ".txt")
 	title = strings.TrimSuffix(title, ".md")
+	title = strings.TrimSuffix(title, ".docx")
 
 	var req knowledgeWrite
 	req.Title = title
 	req.Category = r.FormValue("category")
-	req.Content = content.String()
+	req.Content = content
 	if strings.TrimSpace(req.Content) == "" {
 		httpx.Respond(w, r, nil, apierr.Invalid("file is empty"))
 		return
@@ -449,4 +461,65 @@ func (m *Module) deleteKnowledge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// docxText extracts plain text from an Office Open XML (.docx) payload.
+// Paragraph boundaries become newlines and tabs/line breaks are preserved so
+// chunkContent still sees meaningful paragraph structure.
+func docxText(data []byte) (string, error) {
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		return "", fmt.Errorf("not a zip archive")
+	}
+	var doc *zip.File
+	for _, f := range zr.File {
+		if f.Name == "word/document.xml" {
+			doc = f
+			break
+		}
+	}
+	if doc == nil {
+		return "", fmt.Errorf("word/document.xml missing")
+	}
+	rc, err := doc.Open()
+	if err != nil {
+		return "", err
+	}
+	defer rc.Close()
+
+	dec := xml.NewDecoder(rc)
+	var b strings.Builder
+	inText := false
+	for {
+		tok, err := dec.Token()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			switch t.Name.Local {
+			case "t":
+				inText = true
+			case "tab":
+				b.WriteByte('\t')
+			case "br", "cr":
+				b.WriteByte('\n')
+			}
+		case xml.EndElement:
+			switch t.Name.Local {
+			case "t":
+				inText = false
+			case "p":
+				b.WriteByte('\n')
+			}
+		case xml.CharData:
+			if inText {
+				b.Write(t)
+			}
+		}
+	}
+	return strings.TrimSpace(b.String()), nil
 }

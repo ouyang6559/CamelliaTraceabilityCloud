@@ -107,7 +107,8 @@ RAG 数据：
 
 > **落地状态（2026-11-23 / 升级 2026-11-28）**：知识库 RAG-lite 已落地
 > （docs/adr/adr-009）并升级语义检索（docs/adr/adr-014）——§6 的 RAG 数据通过
-> `knowledge_docs/chunks`（粘贴或 .txt/.md 导入）承载；检索为 Go 层关键词评分
+> `knowledge_docs/chunks`（粘贴或 .txt/.md/.docx 导入；DOCX 从 document.xml 抽取，
+> PDF 抽取为 TODO）承载；检索为 Go 层关键词评分
 > 与嵌入余弦合并（mock 确定性嵌入 / OpenAI 兼容端点可配），对话回答携带
 > sources 引用；pgvector 索引为规模化升级路线。
 

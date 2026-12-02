@@ -1,6 +1,8 @@
 package ai
 
 import (
+	"archive/zip"
+	"bytes"
 	"strings"
 	"testing"
 )
@@ -132,5 +134,43 @@ func TestBuildKnowledgeContext(t *testing.T) {
 	}
 	if buildKnowledgeContext(nil) != "" {
 		t.Error("empty sources should produce empty context")
+	}
+}
+
+// TestDocxText verifies DOCX text extraction from word/document.xml.
+func TestDocxText(t *testing.T) {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.Create("word/document.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = w.Write([]byte(`<?xml version="1.0" encoding="UTF-8"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:body>
+<w:p><w:r><w:t>油茶春季施肥</w:t></w:r><w:r><w:t xml:space="preserve">：有机肥沟施。</w:t></w:r></w:p>
+<w:p><w:r><w:t>用量每亩 200kg</w:t></w:r></w:p>
+</w:body>
+</w:document>`))
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := docxText(buf.Bytes())
+	if err != nil {
+		t.Fatalf("docxText failed: %v", err)
+	}
+	if !strings.Contains(got, "油茶春季施肥：有机肥沟施。") {
+		t.Errorf("missing first paragraph text: %q", got)
+	}
+	if !strings.Contains(got, "用量每亩 200kg") {
+		t.Errorf("missing second paragraph text: %q", got)
+	}
+	if !strings.Contains(got, "\n") {
+		t.Errorf("paragraph boundary newline missing: %q", got)
+	}
+
+	if _, err := docxText([]byte("not a zip")); err == nil {
+		t.Error("non-zip input should fail")
 	}
 }
