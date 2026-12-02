@@ -9,6 +9,7 @@ import 'dayjs/locale/zh-cn'
 import './i18n'
 import App from './App'
 import './styles.css'
+import { startAutoFlush } from './api/offline'
 
 dayjs.locale('zh-cn')
 
@@ -48,3 +49,6 @@ if (isProd && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => undefined)
   })
 }
+
+// Offline capture queue: replay on app start, on `online`, and every 60s.
+startAutoFlush()

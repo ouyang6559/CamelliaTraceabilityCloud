@@ -1,6 +1,8 @@
 // PWA offline capture queue (specs/11.4): task completions and pest reports
 // captured offline land in IndexedDB and flush automatically when connectivity
 // returns (online event + app start). Minimal dependency-free IndexedDB shim.
+import { api } from './client'
+
 export interface OfflineItem {
   id: string
   kind: 'task-complete' | 'pest-report'
@@ -71,29 +73,26 @@ async function remove(id: string): Promise<void> {
   })
 }
 
-// flushQueue replays queued items in order; each success removes the item, a
-// 401 pauses the flush (token refresh happens in the api client), other
+// flushQueue replays queued items in order through the axios client so the
+// stored JWT is attached and 401s go through the normal refresh path. Each
+// success removes the item, an unrecoverable 401 pauses the flush, other
 // failures keep the item for retry. Returns the number of flushed items.
 export async function flushQueue(): Promise<number> {
   const items = await listQueue()
   let flushed = 0
   for (const item of items) {
     try {
-      const res = await fetch(item.endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(item.body),
-      })
-      if (res.ok) {
-        await remove(item.id)
-        flushed++
-      } else if (res.status === 401) {
-        break // auth expired: let the api client refresh, retry next flush
+      const path = item.endpoint.replace(/^\/api\/v1/, '')
+      await api.post(path, item.body)
+      await remove(item.id)
+      flushed++
+    } catch (err) {
+      const status = (err as { response?: { status?: number } }).response?.status
+      if (status === 401) {
+        break // auth expired beyond refresh: retry after the next login
       }
-      // 4xx validation errors keep the item (user can inspect via listQueue);
-      // wholesale deletion of invalid payloads would silently drop field data.
-    } catch {
-      break // network still down: retry on the next flush
+      // Network down or 4xx validation errors keep the item: silently dropping
+      // field data is worse than surfacing it for retry/inspection.
     }
   }
   return flushed

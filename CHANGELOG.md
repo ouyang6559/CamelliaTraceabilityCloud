@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Fixed — 离线队列自动重放未启动且缺少鉴权
+- `startAutoFlush()` 此前从未被调用，IndexedDB 队列只入队不重放；现于应用启动时
+  注册（online 事件 + 60s 定时 + 立即执行一次）
+- 重放改用 axios 客户端，自动携带 JWT 并复用 401 刷新链路；此前裸 fetch 无
+  Authorization，受保护接口必然 401，队列永不消费
+- 仅在 401 时暂停队列，网络/校验失败保留条目待重试
+
 ### Fixed — 病虫害上报离线采集未接入队列
 - `offline.ts` 早已声明 `pest-report` 类型但无调用方；MobileReport 现于断网时
   将上报体（含 note/GPS）写入 IndexedDB 队列并展示待同步计数，联网后自动重放

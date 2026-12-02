@@ -99,7 +99,8 @@ MapLibre GL JS
 > 病虫害上报页 `/mobile/report`（相机拍照 + GPS + 字典）已落地；
 > **PWA 离线采集闭环已落地**（sw.js app shell 缓存 + IndexedDB 队列 + online
 > 自动重放，specs/11.4 Offline Capture -> Sync Queue -> Server）；病虫害上报
-> 同样支持离线入队（2026-12-03 补接）。
+> 同样支持离线入队（2026-12-03 补接）。自动重放已接入应用启动（online + 60s
+> 定时）并使用 axios 鉴权客户端（2026-12-03 修复：此前未启动且裸 fetch 无 JWT）。
 >
 > **路由修复（2026-12-03）**：上述两个移动端页面此前只创建了组件、未注册路由，
 > 现已挂载到 `/mobile/tasks`、`/mobile/report` 并加入侧边栏「移动端」菜单。
