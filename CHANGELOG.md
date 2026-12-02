@@ -14,6 +14,7 @@
   段落换行、制表与软换行（纯标准库 archive/zip + encoding/xml，无新依赖）
 - PDF 抽取仍为诚实 TODO（明确拒绝并提示导出/粘贴，不伪造）
 - `TestDocxText` 覆盖正常段落、非 zip 输入；知识库前端提示同步更新
+- AI 助手知识库新增「上传文件」入口（.txt/.md/.docx），此前仅有粘贴文本
 
 ### Added — 移动端设备与异常处置（specs/11.3）
 - `/mobile/devices`：设备状态/电量/最后上线 + 告警列表（未处理/全部切换）

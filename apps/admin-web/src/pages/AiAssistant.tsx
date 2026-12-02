@@ -3,7 +3,7 @@ import {
   Alert, Avatar, Button, Card, Checkbox, Form, Input, List, message, Modal,
   Popconfirm, Select, Space, Table, Tabs, Tag, Typography,
 } from 'antd'
-import { RobotOutlined, SendOutlined, UserOutlined } from '@ant-design/icons'
+import { RobotOutlined, SendOutlined, UploadOutlined, UserOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -34,6 +34,7 @@ export default function AiAssistant() {
   const [useWeather, setUseWeather] = useState(false)
   const [weatherFarmId, setWeatherFarmId] = useState<string | undefined>()
   const [kbModalOpen, setKbModalOpen] = useState(false)
+  const [kbUploading, setKbUploading] = useState(false)
   const [kbForm] = Form.useForm()
 
   const farms = useQuery({
@@ -104,8 +105,24 @@ export default function AiAssistant() {
     }
   }
 
-  async function deleteDoc(id: string) {
+  async function importDoc(file: File) {
+    setKbUploading(true)
     try {
+      const form = new FormData()
+      form.append('file', file)
+      await api.post('/ai/knowledge/import', form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+      message.success(`${file.name} ✓`)
+      void qc.invalidateQueries({ queryKey: ['ai-knowledge'] })
+    } catch (err) {
+      message.error(apiError(err))
+    } finally {
+      setKbUploading(false)
+    }
+  }
+
+  async function deleteDoc(id: string) {    try {
       await api.delete(`/ai/knowledge/${id}`)
       void qc.invalidateQueries({ queryKey: ['ai-knowledge'] })
     } catch (err) {
@@ -218,6 +235,17 @@ export default function AiAssistant() {
                 <>
                   <div className="toolbar">
                     <Button type="primary" onClick={() => setKbModalOpen(true)}>{t('ai.addKnowledge')}</Button>
+                    <label>
+                      <input
+                        type="file" accept=".txt,.md,.docx" style={{ display: 'none' }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) void importDoc(file)
+                          e.target.value = ''
+                        }}
+                      />
+                      <Button icon={<UploadOutlined />} loading={kbUploading}>{t('ai.uploadKnowledge')}</Button>
+                    </label>
                     <Typography.Text type="secondary">{t('ai.knowledgeNote')}</Typography.Text>
                   </div>
                   <Table

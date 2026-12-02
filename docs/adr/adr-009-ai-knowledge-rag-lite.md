@@ -8,7 +8,8 @@
 ### 1. 知识库模型
 - `knowledge_docs`（租户隔离：title/category/source/content/chunk_count）+
   `knowledge_chunks`（doc_id + chunk_index + content）。
-- 导入两条路径：粘贴文本（POST /ai/knowledge）与上传 .txt/.md/.docx（multipart import）。
+- 导入两条路径：粘贴文本（POST /ai/knowledge）与上传 .txt/.md/.docx（前端
+  知识库「上传文件」入口 → multipart import）。
   DOCX 文本由 `word/document.xml` 抽取（段落/制表/换行保留）；PDF 抽取仍为明确
   TODO（拒绝并提示，不伪造）。
 - 分块：段落优先合并至 ≤400 rune，超出部分 160 rune 滑窗 + 40 rune 重叠；
