@@ -5,7 +5,10 @@ import { QRCodeSVG } from 'qrcode.react'
 import type { ColumnsType } from 'antd/es/table'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiError, listPage, postJSON } from '../api/client'
+import { apiError, getJSON, listPage, postJSON } from '../api/client'
+
+interface GraphNode { type: string; id: string; label?: string; event_count?: number }
+interface GraphData { nodes: GraphNode[]; edges: { source: string; target: string }[] }
 
 /** 一物一码：生成/管理溯源码，扫码链接指向 trace-web 公共页。 */
 export default function TraceCodes() {
@@ -14,6 +17,8 @@ export default function TraceCodes() {
   const [form, setForm] = useState({ ref_type: 'package', ref_id: '', code_type: 'consumer', product_batch_id: '' })
   const [creating, setCreating] = useState(false)
   const [qrCode, setQrCode] = useState<{ code: string; url: string } | null>(null)
+  const [graph, setGraph] = useState<{ title: string; data: GraphData } | null>(null)
+  const [graphLoading, setGraphLoading] = useState(false)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
 
@@ -53,6 +58,21 @@ export default function TraceCodes() {
     }
   }
 
+  async function openGraph(row: Record<string, unknown>) {
+    setGraphLoading(true)
+    try {
+      const data = await getJSON<GraphData>('/trace-graph', {
+        ref_type: String(row.ref_type ?? ''),
+        ref_id: String(row.ref_id ?? ''),
+      })
+      setGraph({ title: String(row.code ?? ''), data })
+    } catch (err) {
+      message.error(apiError(err))
+    } finally {
+      setGraphLoading(false)
+    }
+  }
+
   const columns: ColumnsType<Record<string, unknown>> = [
     { key: 'code', title: '码', dataIndex: 'code', render: (v: string, row) => (
       <a onClick={() => setQrCode({ code: v, url: traceBase + v })}>
@@ -69,6 +89,12 @@ export default function TraceCodes() {
       render: (v: string) => v?.slice(0, 19).replace('T', ' ') ?? '-' },
     { key: 'created_at', title: t('common.createdAt'), dataIndex: 'created_at', width: 170,
       render: (v: string) => v?.slice(0, 19).replace('T', ' ') },
+    { key: 'graph', title: t('common.actions'), width: 110,
+      render: (_, row) => (
+        <Button size="small" loading={graphLoading} onClick={() => void openGraph(row)}>
+          {t('trace.graph')}
+        </Button>
+      ) },
   ]
 
   return (
@@ -116,6 +142,35 @@ export default function TraceCodes() {
             <Typography.Text copyable={{ text: qrCode.url }} className="mono">{qrCode.code}</Typography.Text>
             <Typography.Text type="secondary">{qrCode.url}</Typography.Text>
           </div>
+        )}
+      </Modal>
+
+      <Modal
+        open={graph !== null}
+        title={`${t('trace.graph')} · ${graph?.title ?? ''}`}
+        footer={null}
+        width={560}
+        onCancel={() => setGraph(null)}
+      >
+        {graph && (
+          <Space direction="vertical" style={{ width: '100%' }} size={6}>
+            {graph.data.nodes.map((node, i) => (
+              <div key={`${node.type}:${node.id}`}>
+                <Card size="small">
+                  <Space wrap>
+                    <Tag color="green">{node.type}</Tag>
+                    <b>{node.label ?? node.id}</b>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {t('trace.nodeEvents', { count: node.event_count ?? 0 })}
+                    </Typography.Text>
+                  </Space>
+                </Card>
+                {i < graph.data.nodes.length - 1 && (
+                  <div style={{ textAlign: 'center', color: '#888' }}>↓</div>
+                )}
+              </div>
+            ))}
+          </Space>
         )}
       </Modal>
     </Card>

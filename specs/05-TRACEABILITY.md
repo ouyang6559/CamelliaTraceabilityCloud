@@ -130,6 +130,11 @@ Plot A
  -> QR
 ```
 
+> **落地状态（2026-12-03）**：`GET /trace-graph?ref_type=&ref_id=` 已提供
+> Package→ProductBatch→ProcessingBatch→RawMaterialBatch→Harvest→CropBatch→Plot
+> 上游链路（节点含事件数/名称）；管理台「可信溯源 → 一物一码」新增「溯源链路图」
+> 弹窗，按链逐节点展示。
+
 ## 10. 第三方同步
 
 必须 Local First：

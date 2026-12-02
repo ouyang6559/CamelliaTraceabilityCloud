@@ -194,6 +194,7 @@ const resources = {
         generateQR: '生成溯源码',
         copyLink: '复制扫码链接',
         scanCount: '扫码次数',
+        nodeEvents: '{{count}} 个溯源事件',
       },
       mission: {
         validate: '校验',
@@ -540,6 +541,7 @@ const resources = {
         generateQR: 'Generate Trace Code',
         copyLink: 'Copy scan link',
         scanCount: 'Scan Count',
+        nodeEvents: '{{count}} trace events',
       },
       mission: {
         validate: 'Validate',

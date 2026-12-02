@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added — 溯源链路图 UI（specs/05.9）
+- 一物一码列表新增「溯源链路图」：调用既有 `/trace-graph`，逐节点展示
+  Package→ProductBatch→ProcessingBatch→RawMaterialBatch→Harvest→CropBatch→Plot、
+  节点名称与事件数（此前接口已实现但前端无入口，MVP 验收项缺失）
+- zh/en i18n
+
 ### Added — 移动端异常上报（specs/11.3）
 - 新增 `POST /alerts` 人工告警（无 rule_id，payload 记录 source=manual + 上报人），
   校验 severity 与关联设备租户归属，发布 alert.created 事件
