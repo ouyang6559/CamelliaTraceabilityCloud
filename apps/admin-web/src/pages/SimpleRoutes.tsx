@@ -171,6 +171,7 @@ export function SimpleResource({ kind }: { kind: string }) {
             { key: 'severity', title: '严重程度' },
             { key: 'plot_id', title: t('nav.plots') },
             { key: 'discovered_at', title: '发现时间' },
+            { key: 'note', title: '备注' },
             { key: 'status', title: t('common.status'), render: statusRender },
           ]}
           fields={[
@@ -185,6 +186,7 @@ export function SimpleResource({ kind }: { kind: string }) {
               { value: 'low', label: '低' }, { value: 'medium', label: '中' }, { value: 'high', label: '高' },
             ] },
             { name: 'treatment', label: '处置措施', type: 'textarea' },
+            { name: 'note', label: '备注', type: 'textarea' },
             { name: 'status', label: t('common.status'), type: 'select', options: [
               { value: 'open', label: '待处理' }, { value: 'treating', label: '处置中' }, { value: 'resolved', label: t('status.resolved') },
             ] },

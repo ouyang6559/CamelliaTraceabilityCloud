@@ -142,9 +142,10 @@ func (m *Module) Mount(r chi.Router, authorize func(resource, action string) fun
 			{Name: "discovered_at"},
 			{Name: "status"},
 			{Name: "treatment"},
+			{Name: "note"},
 			{Name: "media"},
 		},
-		Search:  []string{"name_zh", "name_en", "treatment"},
+		Search:  []string{"name_zh", "name_en", "treatment", "note"},
 		Filters: []string{"plot_id", "crop_batch_id", "category", "status", "severity"},
 	})
 

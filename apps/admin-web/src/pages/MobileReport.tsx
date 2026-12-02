@@ -17,6 +17,7 @@ interface RecordRow {
   severity: string
   status: string
   discovered_at: string
+  note?: string
   media: { file_id: string; filename?: string }[] | string
 }
 
@@ -89,6 +90,7 @@ export default function MobileReport() {
         category: form.category,
         severity: form.severity,
         media: photos,
+        note,
         status: 'open',
       }
       if (gps) {
@@ -147,6 +149,9 @@ export default function MobileReport() {
             <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>
               {dayjs(row.discovered_at).format('YYYY-MM-DD HH:mm')} · {mediaTags(row).length} {t('mobile.photos')}
             </Typography.Text>
+            {row.note && (
+              <Typography.Text type="secondary" style={{ fontSize: 12, display: 'block' }}>{row.note}</Typography.Text>
+            )}
           </Card>
         )}
       />

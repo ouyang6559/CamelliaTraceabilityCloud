@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed — 移动端病虫害上报备注丢失
+- `disease_records` 新增 `note` 列（migration 0016）；移动端上报的补充说明此前
+  只存在于前端 state、未随请求提交，现随记录落库并在移动端/管理台展示
+- 病虫害 CRUD 支持备注字段编辑与搜索
+
 ### Added — AI 知识库支持 .docx 导入
 - `POST /ai/knowledge/import` 新增 DOCX 文本抽取：解压 `word/document.xml`，保留
   段落换行、制表与软换行（纯标准库 archive/zip + encoding/xml，无新依赖）
