@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Fixed — 本地 Docker 栈无法启动
+- `Dockerfile.api`/`Dockerfile.sim` 使用 `golang:1.24-alpine`，而 go.mod 要求
+  go >= 1.26，构建直接失败；升级构建镜像到 `golang:1.26-alpine`
+- NATS 未开启监控端口但 healthcheck 探测 `:8222/healthz`，导致 api 依赖永远
+  不满足；启动参数补 `-m 8222`
+- 修复后 `docker compose up` 全栈健康，`tests/e2e/smoke.sh` 58 步全部通过
+
 ### Fixed — 离线队列自动重放未启动且缺少鉴权
 - `startAutoFlush()` 此前从未被调用，IndexedDB 队列只入队不重放；现于应用启动时
   注册（online 事件 + 60s 定时 + 立即执行一次）
