@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Added — AI 影像识别前端入口（specs/07.3）
+- AI 助手新增「影像识别」页：拍照/上传图片，选择病害/虫害/杂草/株数/冠层任务，
+  调用既有 `POST /ai/vision`，展示 output_type、confidence 与识别的 job_id
+- 结果明确标注为 AI 观察建议、需人工复核；mock provider 确定性返回，
+  真实多模态走 OpenAI 兼容配置（未配置时诚实报错）
+- zh/en i18n
+
 ### Fixed — 移动端病虫害上报备注丢失
 - `disease_records` 新增 `note` 列（migration 0016）；移动端上报的补充说明此前
   只存在于前端 state、未随请求提交，现随记录落库并在移动端/管理台展示

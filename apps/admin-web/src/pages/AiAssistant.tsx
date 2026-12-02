@@ -3,11 +3,11 @@ import {
   Alert, Avatar, Button, Card, Checkbox, Form, Input, List, message, Modal,
   Popconfirm, Select, Space, Table, Tabs, Tag, Typography,
 } from 'antd'
-import { RobotOutlined, SendOutlined, UploadOutlined, UserOutlined } from '@ant-design/icons'
+import { CameraOutlined, RobotOutlined, SendOutlined, UploadOutlined, UserOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, apiError, listPage, postJSON } from '../api/client'
+import { api, apiError, listPage, postJSON, uploadFile } from '../api/client'
 
 interface WeatherSource {
   temperature: number
@@ -36,6 +36,12 @@ export default function AiAssistant() {
   const [kbModalOpen, setKbModalOpen] = useState(false)
   const [kbUploading, setKbUploading] = useState(false)
   const [kbForm] = Form.useForm()
+  const [visionFile, setVisionFile] = useState<{ id: string; name: string } | null>(null)
+  const [visionTask, setVisionTask] = useState('disease')
+  const [visionBusy, setVisionBusy] = useState(false)
+  const [visionResult, setVisionResult] = useState<{
+    job_id: string; output: string; output_type: string; confidence: number
+  } | null>(null)
 
   const farms = useQuery({
     queryKey: ['ai-farms'],
@@ -119,6 +125,35 @@ export default function AiAssistant() {
       message.error(apiError(err))
     } finally {
       setKbUploading(false)
+    }
+  }
+
+  async function pickVisionFile(file: File) {
+    setVisionBusy(true)
+    try {
+      const res = await uploadFile(file)
+      setVisionFile({ id: res.id, name: file.name })
+      setVisionResult(null)
+    } catch (err) {
+      message.error(apiError(err))
+    } finally {
+      setVisionBusy(false)
+    }
+  }
+
+  async function runVision() {
+    if (!visionFile) return
+    setVisionBusy(true)
+    try {
+      const res = await postJSON<{
+        job_id: string; output: string; output_type: string; confidence: number
+      }>('/ai/vision', { file_id: visionFile.id, task_type: visionTask })
+      setVisionResult(res)
+      void qc.invalidateQueries({ queryKey: ['ai-jobs'] })
+    } catch (err) {
+      message.error(apiError(err))
+    } finally {
+      setVisionBusy(false)
     }
   }
 
@@ -226,6 +261,57 @@ export default function AiAssistant() {
                     </Button>
                   </Space.Compact>
                 </>
+              ),
+            },
+            {
+              key: 'vision',
+              label: t('ai.vision'),
+              children: (
+                <Space direction="vertical" style={{ width: '100%' }} size={12}>
+                  <Alert type="info" showIcon message={t('ai.visionNote')} />
+                  <Space wrap>
+                    <Select
+                      style={{ width: 180 }}
+                      value={visionTask}
+                      onChange={setVisionTask}
+                      options={[
+                        { value: 'disease', label: t('ai.visionDisease') },
+                        { value: 'pest', label: t('ai.visionPest') },
+                        { value: 'weed', label: t('ai.visionWeed') },
+                        { value: 'count', label: t('ai.visionCount') },
+                        { value: 'canopy', label: t('ai.visionCanopy') },
+                      ]}
+                    />
+                    <label>
+                      <input
+                        type="file" accept="image/*" capture="environment" style={{ display: 'none' }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0]
+                          if (file) void pickVisionFile(file)
+                          e.target.value = ''
+                        }}
+                      />
+                      <Button icon={<CameraOutlined />} loading={visionBusy} disabled={visionBusy}>
+                        {t('ai.visionPick')}
+                      </Button>
+                    </label>
+                    <Button type="primary" loading={visionBusy} disabled={!visionFile} onClick={runVision}>
+                      {t('ai.visionRun')}
+                    </Button>
+                    {visionFile && <Tag>{visionFile.name}</Tag>}
+                  </Space>
+                  {visionResult && (
+                    <Card size="small" title={`${t('ai.visionResult')} · ${visionResult.job_id}`}>
+                      <Space wrap style={{ marginBottom: 8 }}>
+                        <Tag color="green">{visionResult.output_type}</Tag>
+                        <Tag color="blue">{Math.round(visionResult.confidence * 100)}%</Tag>
+                      </Space>
+                      <Typography.Paragraph style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>
+                        {visionResult.output}
+                      </Typography.Paragraph>
+                    </Card>
+                  )}
+                </Space>
               ),
             },
             {

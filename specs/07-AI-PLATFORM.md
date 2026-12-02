@@ -111,6 +111,11 @@ RAG 数据：
 > PDF 抽取为 TODO）承载；检索为 Go 层关键词评分
 > 与嵌入余弦合并（mock 确定性嵌入 / OpenAI 兼容端点可配），对话回答携带
 > sources 引用；pgvector 索引为规模化升级路线。
+>
+> **Vision（2026-12-03）**：`POST /ai/vision` + AI 助手「影像识别」页已接通——
+> 上传田间照片选择 disease/pest/weed/count/canopy，结果标注 output_type 与
+> confidence 并写入 ai_jobs；mock provider 确定性返回，真实多模态需配置
+> OpenAI 兼容视觉模型（OpenAIProvider 会诚实报错而不伪造）。
 
 ## 8. 禁止
 
