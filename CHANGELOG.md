@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added — 移动端设备与异常处置（specs/11.3）
+- `/mobile/devices`：设备状态/电量/最后上线 + 告警列表（未处理/全部切换）
+- 告警确认/解决动作（`POST /alerts/{id}/acknowledge|resolve`），30s 刷新
+- zh/en i18n；侧边栏「移动端 → 设备与告警」
+
 ### Added — 移动端入库登记（specs/11.3）
 - `/mobile/inbound`：仓库选择、对象类型（原料批次/产品批次/包装）、数量/单位/原因，
   提交库存入库动作并展示当前库存

@@ -110,6 +110,10 @@ MapLibre GL JS
 > **入库登记（2026-12-03）**：`/mobile/inbound`——仓库/对象（原料批次/产品批次/包装）
 > 选择、数量与原因，提交 `POST /inventory/movements`（direction=in），并展示当前库存；
 > operator 角色补充 `warehouse:read`、`inventory:create` 权限以支持田间入库。
+>
+> **设备与异常（2026-12-03）**：`/mobile/devices`——设备在线状态/电量/最后上线，
+> 未处理告警列表与确认/解决操作（`POST /alerts/{id}/acknowledge|resolve`），
+> 田间人员可即时响应设备异常。
 
 ## 4. 离线
 
