@@ -58,6 +58,9 @@ const resources = {
         smartAgri: '智能农业',
         remoteSensing: '遥感',
         weather: '气象',
+        mobile: '移动端',
+        mobileTasks: '今日任务',
+        mobileReport: '病虫害上报',
       },
       common: {
         search: '搜索',
@@ -342,6 +345,9 @@ const resources = {
         smartAgri: 'Smart Agriculture',
         remoteSensing: 'Remote Sensing',
         weather: 'Weather',
+        mobile: 'Mobile',
+        mobileTasks: "Today's Tasks",
+        mobileReport: 'Pest & Disease Report',
       },
       common: {
         search: 'Search',

@@ -8,6 +8,7 @@ import {
   ExperimentOutlined, TeamOutlined, SafetyOutlined, FileSearchOutlined,
   HomeOutlined, GlobalOutlined, LineChartOutlined, RadarChartOutlined, CloudOutlined,
   UserOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined,
+  MobileOutlined, CarryOutOutlined, CameraOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -31,6 +32,15 @@ export default function AdminLayout() {
 
   const menu = [
     { key: '/', icon: <DashboardOutlined />, label: t('nav.workbench') },
+    {
+      key: 'mobile',
+      icon: <MobileOutlined />,
+      label: t('nav.mobile'),
+      children: [
+        { key: '/mobile/tasks', icon: <CarryOutOutlined />, label: t('nav.mobileTasks') },
+        { key: '/mobile/report', icon: <CameraOutlined />, label: t('nav.mobileReport') },
+      ],
+    },
     {
       key: 'production',
       icon: <ContactsOutlined />,

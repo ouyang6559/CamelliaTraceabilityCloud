@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed — 移动端 H5 页面路由缺失
+- `/mobile/tasks`（今日任务）与 `/mobile/report`（病虫害上报）此前只创建了页面组件，
+  未在路由表中注册、无法访问；现挂载路由并加入侧边栏「移动端」菜单（zh/en）
+
 ### Added — Phase 2 IoT 增强：气象接入（ADR-010）
 - `WeatherProvider` 抽象：Open-Meteo 公开接口实现（免费无密钥，specs/04.5 全指标）
   + 确定性 mock；内存 TTL 缓存（15 分钟）

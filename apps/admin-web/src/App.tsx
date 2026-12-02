@@ -21,7 +21,9 @@ import { SimpleRoutes } from './pages/SimpleRoutes'
 import PlatformTenants from './pages/PlatformTenants'
 import TenantInfo from './pages/TenantInfo'
 import RemoteSensing from './pages/RemoteSensing'
-import WeatherPage from './pages/WeatherPage' 
+import WeatherPage from './pages/WeatherPage'
+import MobileTasks from './pages/MobileTasks'
+import MobileReport from './pages/MobileReport'
 
 /** Route registry: simple resources are generated inline from CrudPage. */
 export default function App() {
@@ -50,6 +52,9 @@ export default function App() {
         <Route path="/tenant" element={<TenantInfo />} />
         <Route path="/remote-sensing" element={<RemoteSensing />} />
         <Route path="/weather" element={<WeatherPage />} />
+        {/* Mobile H5 field workflows (specs/11.3) */}
+        <Route path="/mobile/tasks" element={<MobileTasks />} />
+        <Route path="/mobile/report" element={<MobileReport />} />
         {user.platform_admin && <Route path="/platform/tenants" element={<PlatformTenants />} />}
 
         {/* Simple resources rendered by the shared CrudPage */}
