@@ -102,6 +102,10 @@ MapLibre GL JS
 >
 > **路由修复（2026-12-03）**：上述两个移动端页面此前只创建了组件、未注册路由，
 > 现已挂载到 `/mobile/tasks`、`/mobile/report` 并加入侧边栏「移动端」菜单。
+>
+> **采收登记（2026-12-03）**：`/mobile/harvest`——地块/种植批次选择、数量与单位、
+> GPS 采集（写入 `harvests.location` 并传播到采收/入库 TraceEvent）、现场拍照；
+> 提交后自动调用 `POST /harvests/{id}/accept` 生成原料批次，完成 trace chain 起点。
 
 ## 4. 离线
 

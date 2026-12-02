@@ -38,6 +38,7 @@ func (m *Module) Mount(r chi.Router, authorize func(resource, action string) fun
 			{Name: "operator_id"},
 			{Name: "device_id"},
 			{Name: "mission_id"},
+			{Name: "location", Geometry: true},
 			{Name: "note"},
 			{Name: "media"},
 			{Name: "status"},

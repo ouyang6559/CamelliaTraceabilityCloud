@@ -1,6 +1,7 @@
 package production
 
 import (
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/modules/trace"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/apierr"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/ctxid"
+	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/geo"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/httpx"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/tenantref"
 	"github.com/ouyang6559/CamelliaTraceabilityCloud/apps/api/internal/pkg/ulidx"
@@ -28,14 +30,14 @@ func (m *Module) acceptHarvest(w http.ResponseWriter, r *http.Request) {
 	_ = httpx.DecodeJSON(r, &req) // body optional
 
 	ctx := r.Context()
-	var plotID, cropBatchID string
+	var plotID, cropBatchID, locJSON string
 	var quantity float64
 	var unit string
 	err := m.pool.QueryRow(ctx, `
 		SELECT COALESCE(plot_id::text,''), COALESCE(crop_batch_id::text,''),
-			quantity::float8, COALESCE(unit,'kg')
+			quantity::float8, COALESCE(unit,'kg'), COALESCE(ST_AsGeoJSON(location),'')
 		FROM harvests WHERE tenant_id=$1 AND id=$2`, id.TenantID, harvestID).
-		Scan(&plotID, &cropBatchID, &quantity, &unit)
+		Scan(&plotID, &cropBatchID, &quantity, &unit, &locJSON)
 	if err == pgx.ErrNoRows {
 		httpx.Respond(w, r, nil, apierr.NotFound("harvest"))
 		return
@@ -59,13 +61,14 @@ func (m *Module) acceptHarvest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Trace events: harvest reference + raw material receipt.
+	loc := parsePoint(locJSON)
 	if _, err := m.traceSvc.Append(ctx, id.TenantID, traceInput("harvest", harvestID, plotID, cropBatchID,
-		"harvest", "Harvest recorded", quantity, unit, id.UserID)); err != nil {
+		"harvest", "Harvest recorded", quantity, unit, id.UserID, loc)); err != nil {
 		httpx.Respond(w, r, nil, err)
 		return
 	}
 	if _, err := m.traceSvc.Append(ctx, id.TenantID, traceInput("raw_material_batch", rmID, plotID, cropBatchID,
-		"warehouse_in", "Raw material batch received", quantity, unit, id.UserID)); err != nil {
+		"warehouse_in", "Raw material batch received", quantity, unit, id.UserID, loc)); err != nil {
 		httpx.Respond(w, r, nil, err)
 		return
 	}
@@ -119,7 +122,7 @@ func (m *Module) completeProcessing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if _, err := m.traceSvc.Append(ctx, id.TenantID, traceInput("processing_batch", batchID, plotID, cropBatchID,
-		"processing", "Processing completed", req.OutputQuantity, unit, id.UserID)); err != nil {
+		"processing", "Processing completed", req.OutputQuantity, unit, id.UserID, nil)); err != nil {
 		httpx.Respond(w, r, nil, err)
 		return
 	}
@@ -128,7 +131,7 @@ func (m *Module) completeProcessing(w http.ResponseWriter, r *http.Request) {
 }
 
 // traceInput builds a trace EventInput for production steps.
-func traceInput(refType, refID, plotID, cropBatchID, eventType, title string, quantity float64, unit, operatorID string) trace.EventInput {
+func traceInput(refType, refID, plotID, cropBatchID, eventType, title string, quantity float64, unit, operatorID string, loc *geo.Point) trace.EventInput {
 	q := quantity
 	return trace.EventInput{
 		EventType:   eventType,
@@ -139,9 +142,30 @@ func traceInput(refType, refID, plotID, cropBatchID, eventType, title string, qu
 		RefType:     refType,
 		RefID:       refID,
 		OperatorID:  operatorID,
+		Location:    loc,
 		Quantity:    &q,
 		Unit:        unit,
 	}
+}
+
+// parsePoint decodes a PostGIS GeoJSON Point; malformed/empty input yields nil
+// so the trace event is still written without a location.
+func parsePoint(raw string) *geo.Point {
+	if raw == "" {
+		return nil
+	}
+	var g struct {
+		Type        string    `json:"type"`
+		Coordinates []float64 `json:"coordinates"`
+	}
+	if err := json.Unmarshal([]byte(raw), &g); err != nil || g.Type != "Point" || len(g.Coordinates) < 2 {
+		return nil
+	}
+	p := geo.Point{Lat: g.Coordinates[1], Lng: g.Coordinates[0]}
+	if !p.IsValid() {
+		return nil
+	}
+	return &p
 }
 
 func (m *Module) listInventory(w http.ResponseWriter, r *http.Request) {

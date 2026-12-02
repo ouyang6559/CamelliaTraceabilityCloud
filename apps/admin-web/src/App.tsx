@@ -24,6 +24,7 @@ import RemoteSensing from './pages/RemoteSensing'
 import WeatherPage from './pages/WeatherPage'
 import MobileTasks from './pages/MobileTasks'
 import MobileReport from './pages/MobileReport'
+import MobileHarvest from './pages/MobileHarvest'
 
 /** Route registry: simple resources are generated inline from CrudPage. */
 export default function App() {
@@ -55,6 +56,7 @@ export default function App() {
         {/* Mobile H5 field workflows (specs/11.3) */}
         <Route path="/mobile/tasks" element={<MobileTasks />} />
         <Route path="/mobile/report" element={<MobileReport />} />
+        <Route path="/mobile/harvest" element={<MobileHarvest />} />
         {user.platform_admin && <Route path="/platform/tenants" element={<PlatformTenants />} />}
 
         {/* Simple resources rendered by the shared CrudPage */}

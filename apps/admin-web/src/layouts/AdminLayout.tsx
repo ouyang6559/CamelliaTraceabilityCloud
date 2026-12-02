@@ -8,7 +8,7 @@ import {
   ExperimentOutlined, TeamOutlined, SafetyOutlined, FileSearchOutlined,
   HomeOutlined, GlobalOutlined, LineChartOutlined, RadarChartOutlined, CloudOutlined,
   UserOutlined, LogoutOutlined, MenuFoldOutlined, MenuUnfoldOutlined,
-  MobileOutlined, CarryOutOutlined, CameraOutlined,
+  MobileOutlined, CarryOutOutlined, CameraOutlined, InboxOutlined,
 } from '@ant-design/icons'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
@@ -39,6 +39,7 @@ export default function AdminLayout() {
       children: [
         { key: '/mobile/tasks', icon: <CarryOutOutlined />, label: t('nav.mobileTasks') },
         { key: '/mobile/report', icon: <CameraOutlined />, label: t('nav.mobileReport') },
+        { key: '/mobile/harvest', icon: <InboxOutlined />, label: t('nav.mobileHarvest') },
       ],
     },
     {

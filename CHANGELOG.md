@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added — 移动端采收登记（specs/11.3）
+- `/mobile/harvest`：地块/种植批次选择、数量单位、GPS 采集、现场拍照
+- `harvests.location`（migration 0015，GeoJSON Point）承接田间坐标，`accept` 时
+  传播到 harvest / warehouse_in 两条 TraceEvent（specs/05.3）
+- 提交后自动 `POST /harvests/{id}/accept` 生成原料批次，打通移动端 trace chain 起点
+- `parsePoint` 单测覆盖空值/非 Point/越界/正常坐标
+- zh/en i18n；侧边栏「移动端 → 采收登记」
+
 ### Fixed — 移动端 H5 页面路由缺失
 - `/mobile/tasks`（今日任务）与 `/mobile/report`（病虫害上报）此前只创建了页面组件，
   未在路由表中注册、无法访问；现挂载路由并加入侧边栏「移动端」菜单（zh/en）
