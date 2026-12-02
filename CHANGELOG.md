@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed — 病虫害上报离线采集未接入队列
+- `offline.ts` 早已声明 `pest-report` 类型但无调用方；MobileReport 现于断网时
+  将上报体（含 note/GPS）写入 IndexedDB 队列并展示待同步计数，联网后自动重放
+- 与今日任务完成共用 11.4 Offline Capture → Sync Queue → Server 闭环
+
 ### Added — 溯源链路图 UI（specs/05.9）
 - 一物一码列表新增「溯源链路图」：调用既有 `/trace-graph`，逐节点展示
   Package→ProductBatch→ProcessingBatch→RawMaterialBatch→Harvest→CropBatch→Plot、

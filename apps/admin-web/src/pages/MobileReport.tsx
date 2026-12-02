@@ -9,6 +9,7 @@ import dayjs from 'dayjs'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiError, getJSON, listPage, postJSON, uploadFile } from '../api/client'
+import { offlineEnqueue, offlineLen } from '../api/offline'
 
 interface RecordRow {
   id: string
@@ -34,6 +35,12 @@ export default function MobileReport() {
   const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null)
   const [form, setForm] = useState({ name_zh: '', category: 'disease', severity: 'medium' })
   const [note, setNote] = useState('')
+  const [queueLen, setQueueLen] = useState(0)
+
+  function refreshQueueLen() {
+    void offlineLen().then(setQueueLen)
+  }
+  useEffect(() => { refreshQueueLen() }, [])
 
   const records = useQuery({
     queryKey: ['mobile-records'],
@@ -84,18 +91,18 @@ export default function MobileReport() {
       return
     }
     setSubmitting(true)
+    const body: Record<string, unknown> = {
+      name_zh: form.name_zh,
+      category: form.category,
+      severity: form.severity,
+      media: photos,
+      note,
+      status: 'open',
+    }
+    if (gps) {
+      body.location = { type: 'Point', coordinates: [gps.lng, gps.lat] }
+    }
     try {
-      const body: Record<string, unknown> = {
-        name_zh: form.name_zh,
-        category: form.category,
-        severity: form.severity,
-        media: photos,
-        note,
-        status: 'open',
-      }
-      if (gps) {
-        body.location = { type: 'Point', coordinates: [gps.lng, gps.lat] }
-      }
       await postJSON('/disease-records', body)
       message.success(t('mobile.reported'))
       setOpen(false)
@@ -103,10 +110,30 @@ export default function MobileReport() {
       setNote('')
       void qc.invalidateQueries({ queryKey: ['mobile-records'] })
     } catch (err) {
+      // Offline capture (specs/11.4): queue the report for auto-flush.
+      if (isOfflineError(err)) {
+        await offlineEnqueue({
+          kind: 'pest-report',
+          endpoint: '/api/v1/disease-records',
+          body,
+        })
+        message.warning(`${t('mobile.queued')} (${t('mobile.queuedHint')})`)
+        setOpen(false)
+        setPhotos([])
+        setNote('')
+        refreshQueueLen()
+        return
+      }
       message.error(apiError(err))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  function isOfflineError(err: unknown): boolean {
+    if (!navigator.onLine) return true
+    const msg = err instanceof Error ? err.message : String(err)
+    return msg.includes('Network Error') || msg.includes('timeout') || msg.includes('ERR_INTERNET')
   }
 
   function mediaTags(row: RecordRow): string[] {
@@ -120,7 +147,10 @@ export default function MobileReport() {
         <Typography.Title level={4} style={{ margin: 0 }}>
           <WarningOutlined /> {t('mobile.reportTitle')}
         </Typography.Title>
-        <Button icon={<ReloadOutlined />} onClick={() => void records.refetch()}>{t('common.refresh')}</Button>
+        <Space>
+          {queueLen > 0 && <Tag color="orange">{t('mobile.pendingOffline')}: {queueLen}</Tag>}
+          <Button icon={<ReloadOutlined />} onClick={() => void records.refetch()}>{t('common.refresh')}</Button>
+        </Space>
       </Space>
 
       <Button
