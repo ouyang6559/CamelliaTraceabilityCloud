@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Test — 冒烟覆盖本轮新增功能
+- smoke.sh 增加 7 项断言：采收 GPS → TraceEvent location、人工异常上报、
+  病害备注落库、DOCX 导入并进入 RAG、AI Vision 标注结果；总计 65 步通过
+
 ### Fixed — 本地 Docker 栈无法启动
 - `Dockerfile.api`/`Dockerfile.sim` 使用 `golang:1.24-alpine`，而 go.mod 要求
   go >= 1.26，构建直接失败；升级构建镜像到 `golang:1.26-alpine`

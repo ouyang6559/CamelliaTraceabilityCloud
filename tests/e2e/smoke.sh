@@ -292,6 +292,52 @@ RAG=$(curl -sf -X POST "$API/ai/chat" -H "$AUTH" -H 'Content-Type: application/j
 echo "$RAG" | grep -q '油茶施肥规程' && ok "RAG answer cites knowledge source"
 curl -sf "$API/ai/knowledge" -H "$AUTH" | grep -q '油茶施肥规程' && ok "knowledge doc listed"
 
+step "production: harvest GPS -> trace event location (specs/11.3)"
+VH=$(curl -sf -X POST "$API/harvests" -H "$AUTH" -H 'Content-Type: application/json' -d "{
+  \"plot_id\":\"$PLOT_ID\",\"crop_batch_id\":\"$BATCH_ID\",\"quantity\":9.5,\"unit\":\"kg\",
+  \"status\":\"completed\",\"harvested_at\":\"2026-12-03T08:00:00Z\",
+  \"location\":{\"type\":\"Point\",\"coordinates\":[113.605,28.184]}}")
+VH_ID=$(echo "$VH" | jqget "['id']")
+curl -sf -X POST "$API/harvests/$VH_ID/accept" -H "$AUTH" -H 'Content-Type: application/json' -d '{}' > /dev/null && ok "gps harvest accepted"
+curl -sf "$API/trace-events?ref_type=harvest&ref_id=$VH_ID" -H "$AUTH" | grep -q '"location":{' && ok "harvest GPS propagated to trace event"
+
+step "alerts: manual field anomaly (specs/11.3)"
+MALERT=$(curl -sf -X POST "$API/alerts" -H "$AUTH" -H 'Content-Type: application/json' \
+  -d "{\"title\":\"冒烟人工异常-$TAG\",\"severity\":\"warning\",\"message\":\"现场发现设备异常\"}")
+echo "$MALERT" | grep -q '"status":"open"' && ok "manual alert created"
+
+step "agriculture: disease report note persisted (specs/11.3)"
+DREC=$(curl -sf -X POST "$API/disease-records" -H "$AUTH" -H 'Content-Type: application/json' -d "{
+  \"name_zh\":\"冒烟病斑-$TAG\",\"category\":\"disease\",\"severity\":\"medium\",\"status\":\"open\",
+  \"note\":\"叶面褐色斑点，待复核\"}")
+DREC_ID=$(echo "$DREC" | jqget "['id']")
+curl -sf "$API/disease-records/$DREC_ID" -H "$AUTH" | grep -q '叶面褐色斑点' && ok "disease note persisted"
+
+step "ai knowledge: docx import + extraction (specs/07.6)"
+python3 - "$TAG" > /tmp/smoke-kb.docx <<'PY'
+import sys, zipfile
+tag = sys.argv[1]
+buf = __import__('io').BytesIO()
+with zipfile.ZipFile(buf, 'w') as z:
+    z.writestr('word/document.xml', (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+        f'<w:p><w:r><w:t>冒烟知识{tag}：油茶炭疽病防治</w:t></w:r></w:p>'
+        '<w:p><w:r><w:t>及时修剪病枝并清园。</w:t></w:r></w:p>'
+        '</w:body></w:document>'))
+sys.stdout.buffer.write(buf.getvalue())
+PY
+curl -sf -X POST "$API/ai/knowledge/import" -H "$AUTH" \
+  -F "file=@/tmp/smoke-kb.docx;filename=smoke-docx-$TAG.docx" | grep -q '"chunks"' && ok "docx imported"
+DOCX_RAG=$(curl -sf -X POST "$API/ai/chat" -H "$AUTH" -H 'Content-Type: application/json' -d "{
+  \"messages\":[{\"role\":\"user\",\"content\":\"冒烟知识$TAG 炭疽病怎么防治\"}],\"use_knowledge\":true}")
+echo "$DOCX_RAG" | grep -q '修剪病枝' && ok "docx text extracted into RAG"
+
+step "ai vision: labeled result over uploaded image (specs/07.3)"
+VISION=$(curl -sf -X POST "$API/ai/vision" -H "$AUTH" -H 'Content-Type: application/json' \
+  -d "{\"file_id\":\"$IMG_ID\",\"task_type\":\"disease\"}")
+echo "$VISION" | grep -q '"output_type"' && echo "$VISION" | grep -q '"job_id"' && ok "vision result labeled"
+
 step "weather: current + forecast via provider (mock-tolerant)"
 WX=$(curl -sf "$API/weather/current?lat=28.1925&lng=113.6285" -H "$AUTH")
 echo "$WX" | grep -q '"temperature"' && ok "current weather served"
