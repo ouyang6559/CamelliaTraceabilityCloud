@@ -107,10 +107,11 @@ var (
 		"disease-record:read", "disease-record:create",
 		"harvest:read", "harvest:create", "raw-material-batch:read", "processing-batch:read",
 		"product:read", "product-batch:read", "package:read",
+		"warehouse:read", "inventory:read", "inventory:create",
 		"trace-event:read", "trace-code:read", "evidence:read", "evidence:create",
 		"device:read", "device-model:read", "telemetry:read", "mission:read", "mission:create",
 		"observation:read", "alert:read", "quality-test:read", "quality-report:read",
-		"dashboard:read", "file:create", "file:read", "inventory:read",
+		"dashboard:read", "file:create", "file:read",
 		"remote-sensing:read", "remote-sensing:create",
 	}
 	ViewerPerms = []string{"*:read", "dashboard:read", "file:read"}

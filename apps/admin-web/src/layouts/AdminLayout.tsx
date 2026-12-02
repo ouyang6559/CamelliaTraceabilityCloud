@@ -40,6 +40,7 @@ export default function AdminLayout() {
         { key: '/mobile/tasks', icon: <CarryOutOutlined />, label: t('nav.mobileTasks') },
         { key: '/mobile/report', icon: <CameraOutlined />, label: t('nav.mobileReport') },
         { key: '/mobile/harvest', icon: <InboxOutlined />, label: t('nav.mobileHarvest') },
+        { key: '/mobile/inbound', icon: <DropboxOutlined />, label: t('nav.mobileInbound') },
       ],
     },
     {

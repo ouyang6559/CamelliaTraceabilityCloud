@@ -106,6 +106,10 @@ MapLibre GL JS
 > **采收登记（2026-12-03）**：`/mobile/harvest`——地块/种植批次选择、数量与单位、
 > GPS 采集（写入 `harvests.location` 并传播到采收/入库 TraceEvent）、现场拍照；
 > 提交后自动调用 `POST /harvests/{id}/accept` 生成原料批次，完成 trace chain 起点。
+>
+> **入库登记（2026-12-03）**：`/mobile/inbound`——仓库/对象（原料批次/产品批次/包装）
+> 选择、数量与原因，提交 `POST /inventory/movements`（direction=in），并展示当前库存；
+> operator 角色补充 `warehouse:read`、`inventory:create` 权限以支持田间入库。
 
 ## 4. 离线
 

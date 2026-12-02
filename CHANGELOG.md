@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added — 移动端入库登记（specs/11.3）
+- `/mobile/inbound`：仓库选择、对象类型（原料批次/产品批次/包装）、数量/单位/原因，
+  提交库存入库动作并展示当前库存
+- operator 角色新增 `warehouse:read` 与 `inventory:create`（田间操作员可执行入库）
+- zh/en i18n；侧边栏「移动端 → 入库登记」
+
 ### Added — 移动端采收登记（specs/11.3）
 - `/mobile/harvest`：地块/种植批次选择、数量单位、GPS 采集、现场拍照
 - `harvests.location`（migration 0015，GeoJSON Point）承接田间坐标，`accept` 时
